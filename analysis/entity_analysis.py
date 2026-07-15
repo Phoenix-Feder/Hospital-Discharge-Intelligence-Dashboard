@@ -11,6 +11,7 @@ from typing import Dict, List, Optional
 import pandas as pd
 
 from analysis.preprocessing import duration_col_name
+from utils.stats import iqr_bounds
 
 
 def _primary_duration_col(df: pd.DataFrame) -> Optional[str]:
@@ -63,6 +64,7 @@ def group_ranking(
         series = series[series >= 0]
         if len(series) == 0:
             continue
+        bounds = iqr_bounds(series)
         rows.append({
             "name": name,
             "cases": int(len(series)),
@@ -70,6 +72,9 @@ def group_ranking(
             "mean": round(float(series.mean()), 1),
             "p95": round(float(series.quantile(0.95)), 1),
             "variance": round(float(series.var()), 1) if len(series) > 1 else 0.0,
+            "q1": bounds["q1"],
+            "q3": bounds["q3"],
+            "iqr": bounds["iqr"],
         })
 
     rows.sort(key=lambda r: r["median"], reverse=True)

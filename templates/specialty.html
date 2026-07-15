@@ -18,7 +18,7 @@
 
 <div class="card table-wrap">
   <table class="data-table">
-    <thead><tr><th>Rank</th><th>Specialty</th><th>Cases</th><th>Median</th><th>Mean</th><th>Variance</th></tr></thead>
+    <thead><tr><th>Rank</th><th>Specialty</th><th>Cases</th><th>Median</th><th>Mean</th><th>Q1</th><th>Q3</th><th>IQR</th><th>Variance</th></tr></thead>
     <tbody>
       {% for r in ranking %}
       <tr>
@@ -27,6 +27,9 @@
         <td>{{ r.cases }}</td>
         <td>{{ r.median }} min</td>
         <td>{{ r.mean }} min</td>
+        <td>{{ r.q1 }} min</td>
+        <td>{{ r.q3 }} min</td>
+        <td>{{ r.iqr }} min</td>
         <td>{{ r.variance }}</td>
       </tr>
       {% endfor %}

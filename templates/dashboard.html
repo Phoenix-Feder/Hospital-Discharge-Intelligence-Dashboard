@@ -34,12 +34,17 @@
     <div class="card kpi-card">
       <div class="card-title">Median Discharge Duration</div>
       <div class="kpi-value">{{ format_minutes(kpis.median_discharge_minutes) }}</div>
-      <div class="kpi-sub">Mean: {{ format_minutes(kpis.avg_discharge_minutes) }}</div>
+      <div class="kpi-sub">Mean: {{ format_minutes(kpis.avg_discharge_minutes) }} &middot; IQR-robust mean: {{ format_minutes(kpis.robust_avg_discharge_minutes) }}</div>
     </div>
     <div class="card kpi-card">
       <div class="card-title">95th Percentile Duration</div>
       <div class="kpi-value">{{ format_minutes(kpis.p95_discharge_minutes) }}</div>
       <div class="kpi-sub">Longest: {{ format_minutes(kpis.longest_discharge_minutes) }}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">IQR Outlier Cases</div>
+      <div class="kpi-value">{{ kpis.discharge_outlier_pct if kpis.discharge_outlier_pct is not none else 'N/A' }}<span class="kpi-unit">{% if kpis.discharge_outlier_pct is not none %}%{% endif %}</span></div>
+      <div class="kpi-sub">Cases outside Tukey fences (Q1/Q3 &plusmn; 1.5&times;IQR)</div>
     </div>
     <div class="card kpi-card">
       <div class="card-title">Average LOS <span class="badge-dim" style="font-size:0.6rem;">info only</span></div>
@@ -80,9 +85,9 @@
       <div class="kpi-sub">std. dev. {{ highlights.largest_variability.std }} min</div>
     </div>
     <div class="card">
-      <div class="card-title">Largest Outlier</div>
-      <h3>{{ highlights.largest_outlier.stage }}</h3>
-      <div class="kpi-sub">max {{ format_minutes(highlights.largest_outlier.max) }}</div>
+      <div class="card-title">Most Outlier-Prone (IQR)</div>
+      <h3>{{ highlights.most_iqr_outliers.stage }}</h3>
+      <div class="kpi-sub">{{ highlights.most_iqr_outliers.iqr_outlier_pct }}% of cases beyond Tukey fences</div>
     </div>
     <div class="card">
       <div class="card-title">Largest Impact Stage</div>
@@ -141,7 +146,7 @@
   <div class="card table-wrap">
     <table class="data-table">
       <thead>
-        <tr><th>Rank</th><th>Stage</th><th>Median</th><th>Mean</th><th>Std Dev</th><th>P90</th><th>P95</th><th>P99</th><th>Cases</th><th>Missing %</th></tr>
+        <tr><th>Rank</th><th>Stage</th><th>Median</th><th>Mean</th><th>Robust Mean (IQR)</th><th>Std Dev</th><th>Q1</th><th>Q3</th><th>IQR</th><th>P95</th><th>IQR Outliers</th><th>Cases</th><th>Missing %</th></tr>
       </thead>
       <tbody>
         {% for row in bottlenecks %}
@@ -150,10 +155,17 @@
           <td>{{ row.stage }}</td>
           <td>{{ format_minutes(row.median) }}</td>
           <td>{{ format_minutes(row.mean) }}</td>
+          <td>{{ format_minutes(row.robust_mean) }}</td>
           <td>{{ row.std }} min</td>
-          <td>{{ format_minutes(row.p90) }}</td>
+          <td>{{ row.q1 }} min</td>
+          <td>{{ row.q3 }} min</td>
+          <td>{{ row.iqr }} min</td>
           <td>{{ format_minutes(row.p95) }}</td>
-          <td>{{ format_minutes(row.p99) }}</td>
+          <td>
+            <span class="badge {% if row.iqr_outlier_pct and row.iqr_outlier_pct >= 10 %}badge-high{% elif row.iqr_outlier_pct and row.iqr_outlier_pct >= 3 %}badge-medium{% else %}badge-low{% endif %}">
+              {{ row.iqr_outlier_count }} ({{ row.iqr_outlier_pct }}%)
+            </span>
+          </td>
           <td>{{ row.count }}</td>
           <td>{{ row.missing_pct }}%</td>
         </tr>

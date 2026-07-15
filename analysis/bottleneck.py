@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from analysis.preprocessing import DURATION_PAIRS, PATIENT_FLOW_PAIR, FINANCIAL_FLOW_PAIR, duration_col_name
+from utils.stats import robust_stats
 
 
 def _stats_for_series(series: pd.Series) -> Dict:
@@ -22,8 +23,11 @@ def _stats_for_series(series: pd.Series) -> Dict:
             "count": 0, "mean": None, "median": None, "min": None, "max": None,
             "std": None, "variance": None, "p90": None, "p95": None, "p99": None,
             "missing_pct": 100.0,
+            "q1": None, "q3": None, "iqr": None, "lower_fence": None, "upper_fence": None,
+            "iqr_outlier_count": 0, "iqr_outlier_pct": None, "robust_mean": None,
         }
     total_len = len(series)
+    iqr_info = robust_stats(clean)
     return {
         "count": n,
         "mean": round(float(clean.mean()), 1),
@@ -36,6 +40,16 @@ def _stats_for_series(series: pd.Series) -> Dict:
         "p95": round(float(clean.quantile(0.95)), 1),
         "p99": round(float(clean.quantile(0.99)), 1),
         "missing_pct": round(((total_len - n) / total_len) * 100, 1) if total_len else 0.0,
+        # IQR (Tukey fence) statistics for more precise, distribution-agnostic
+        # spread/outlier analysis than mean/std alone.
+        "q1": iqr_info["q1"],
+        "q3": iqr_info["q3"],
+        "iqr": iqr_info["iqr"],
+        "lower_fence": iqr_info["lower_fence"],
+        "upper_fence": iqr_info["upper_fence"],
+        "iqr_outlier_count": iqr_info["outlier_count"],
+        "iqr_outlier_pct": iqr_info["outlier_pct"],
+        "robust_mean": iqr_info["robust_mean"],
     }
 
 
@@ -86,9 +100,11 @@ def highlight_bottlenecks(rows: List[Dict]) -> Dict:
     by_variability = max(rows, key=lambda r: r["std"] or 0)
     by_outlier = max(rows, key=lambda r: r["max"] or 0)
     by_impact = max(rows, key=lambda r: (r["median"] or 0) * (r["count"] or 0))
+    by_iqr_outliers = max(rows, key=lambda r: r["iqr_outlier_pct"] or 0)
     return {
         "largest_median_delay": by_median,
         "largest_variability": by_variability,
         "largest_outlier": by_outlier,
         "largest_impact": by_impact,
+        "most_iqr_outliers": by_iqr_outliers,
     }

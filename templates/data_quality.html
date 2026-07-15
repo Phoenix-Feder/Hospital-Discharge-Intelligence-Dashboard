@@ -76,16 +76,31 @@
 </div>
 
 <div class="section">
-  <div class="section-title"><span class="section-eyebrow">Anomalies</span><h2>Statistical outliers (IQR method)</h2></div>
+  <div class="section-title"><span class="section-eyebrow">Anomalies</span><h2>Statistical outliers (IQR / Tukey fence method)</h2></div>
+  <p style="color:var(--color-ink-soft); font-size:0.85rem; margin-top:-8px;">
+    A case is flagged as an outlier if its duration falls below Q1 &minus; 1.5&times;IQR or above Q3 + 1.5&times;IQR for that stage.
+  </p>
   {% if not summary.outliers %}
   <div class="card"><p style="color:var(--color-ink-soft); margin:0;">No significant outliers detected.</p></div>
   {% else %}
   <div class="card table-wrap">
     <table class="data-table">
-      <thead><tr><th>Stage</th><th>Outlier Count</th><th>Outlier %</th><th>Upper Fence (min)</th></tr></thead>
+      <thead><tr><th>Stage</th><th>Q1</th><th>Q3</th><th>IQR</th><th>Lower Fence</th><th>Upper Fence</th><th>Outliers</th><th>Outlier %</th><th>High / Low Split</th></tr></thead>
       <tbody>
         {% for r in summary.outliers %}
-        <tr><td>{{ r.label }}</td><td>{{ r.outlier_count }}</td><td>{{ r.outlier_pct }}%</td><td>{{ r.upper_fence_minutes }}</td></tr>
+        <tr>
+          <td>{{ r.label }}</td>
+          <td>{{ r.q1 }} min</td>
+          <td>{{ r.q3 }} min</td>
+          <td>{{ r.iqr }} min</td>
+          <td>{{ r.lower_fence }} min</td>
+          <td>{{ r.upper_fence }} min</td>
+          <td>{{ r.outlier_count }}</td>
+          <td>
+            <span class="badge {% if r.outlier_pct >= 10 %}badge-high{% elif r.outlier_pct >= 3 %}badge-medium{% else %}badge-low{% endif %}">{{ r.outlier_pct }}%</span>
+          </td>
+          <td>{{ r.high_outliers }} high / {{ r.low_outliers }} low</td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>

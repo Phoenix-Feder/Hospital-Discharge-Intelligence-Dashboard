@@ -45,6 +45,20 @@ def generate_recommendations(
             f"inconsistent process. Standardizing steps and checklists should reduce variability."
         )
 
+    # IQR-driven recommendation: distinguish "systemic delay" (fix the process)
+    # from "outlier-driven delay" (investigate specific cases individually).
+    high_iqr_outlier_stages = [b for b in bottlenecks if (b.get("iqr_outlier_pct") or 0) >= 8]
+    if high_iqr_outlier_stages:
+        stage = max(high_iqr_outlier_stages, key=lambda b: b["iqr_outlier_pct"])
+        add(
+            "Medium",
+            f"Case-review extreme delays in: {stage['stage']}",
+            f"{stage['iqr_outlier_pct']}% of cases at this stage fall outside the normal IQR range "
+            f"(beyond {format_minutes(stage['upper_fence'])}), well above the typical spread. Rather than a "
+            f"broad process fix, individually audit these {stage['iqr_outlier_count']} outlier cases to "
+            f"identify root causes (e.g. complex approvals, specific doctors/departments, or system delays)."
+        )
+
     # TPA / insurance recommendations
     if tpa_ranking:
         slow_tpa = [t for t in tpa_ranking if t.get("median_approval_minutes")]

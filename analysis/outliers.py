@@ -10,6 +10,7 @@ from typing import Dict, List, Optional
 import pandas as pd
 
 from analysis.preprocessing import duration_col_name
+from utils.stats import iqr_bounds
 
 
 def _top_n_for_column(df: pd.DataFrame, colmap: Dict, dur_col: str, n: int = 20) -> List[Dict]:
@@ -21,16 +22,25 @@ def _top_n_for_column(df: pd.DataFrame, colmap: Dict, dur_col: str, n: int = 20)
 
     working = df.copy()
     working = working[working[dur_col].notna() & (working[dur_col] >= 0)]
+
+    # IQR fence computed across the full (non-negative) population for this
+    # stage, so we can flag exactly which of the top-N cases are true
+    # statistical outliers vs. simply "the slowest of a normal spread."
+    bounds = iqr_bounds(working[dur_col])
+    upper_fence = bounds["upper_fence"]
+
     working = working.sort_values(dur_col, ascending=False).head(n)
 
     rows = []
     for idx, row in working.iterrows():
+        duration = float(row[dur_col])
         rows.append({
             "row_index": int(idx),
             "patient_id": str(row[id_col]) if id_col and id_col in df.columns and pd.notna(row.get(id_col)) else f"Row {idx}",
             "department": str(row[dept_col]) if dept_col and dept_col in df.columns and pd.notna(row.get(dept_col)) else "N/A",
             "doctor": str(row[doctor_col]) if doctor_col and doctor_col in df.columns and pd.notna(row.get(doctor_col)) else "N/A",
-            "duration_minutes": round(float(row[dur_col]), 1),
+            "duration_minutes": round(duration, 1),
+            "is_iqr_outlier": bool(upper_fence is not None and duration > upper_fence),
         })
     return rows
 

@@ -12,6 +12,7 @@ import pandas as pd
 
 from analysis.preprocessing import STAGE_ORDER, DURATION_PAIRS, duration_col_name
 from utils.column_mapping import get_stage_label
+from utils.stats import iqr_bounds, iqr_outlier_mask
 
 
 def missing_timestamp_report(df: pd.DataFrame, colmap: Dict) -> List[Dict]:
@@ -72,8 +73,13 @@ def negative_duration_report(df: pd.DataFrame, colmap: Dict) -> List[Dict]:
     return report
 
 
-def outlier_duration_report(df: pd.DataFrame, colmap: Dict, z_thresh: float = 3.0) -> List[Dict]:
-    """Flag stage-pairs with statistical outliers using a z-score / IQR hybrid."""
+def outlier_duration_report(df: pd.DataFrame, colmap: Dict, k: float = 1.5) -> List[Dict]:
+    """
+    Flag stage-pairs with statistical outliers using the IQR (Tukey fence)
+    method: any value below Q1 - k*IQR or above Q3 + k*IQR is flagged.
+    This is more precise than a fixed z-score threshold for the
+    right-skewed distributions typical of hospital workflow durations.
+    """
     report = []
     for from_key, to_key, label in DURATION_PAIRS:
         dur_col = duration_col_name(from_key, to_key)
@@ -83,17 +89,29 @@ def outlier_duration_report(df: pd.DataFrame, colmap: Dict, z_thresh: float = 3.
         series = series[series >= 0]
         if len(series) < 10:
             continue
-        q1, q3 = series.quantile(0.25), series.quantile(0.75)
-        iqr = q3 - q1
-        upper_fence = q3 + 1.5 * iqr
-        outliers = series[series > upper_fence]
-        if len(outliers) == 0:
+
+        bounds = iqr_bounds(series, k)
+        if bounds["lower_fence"] is None:
             continue
+        mask = iqr_outlier_mask(series, k)
+        outlier_count = int(mask.sum())
+        if outlier_count == 0:
+            continue
+
+        high_count = int((series > bounds["upper_fence"]).sum())
+        low_count = int((series < bounds["lower_fence"]).sum())
+
         report.append({
             "label": label,
-            "outlier_count": int(len(outliers)),
-            "outlier_pct": round((len(outliers) / len(series)) * 100, 2),
-            "upper_fence_minutes": round(float(upper_fence), 1),
+            "q1": bounds["q1"],
+            "q3": bounds["q3"],
+            "iqr": bounds["iqr"],
+            "lower_fence": max(bounds["lower_fence"], 0),  # durations can't be negative
+            "upper_fence": bounds["upper_fence"],
+            "outlier_count": outlier_count,
+            "outlier_pct": round((outlier_count / len(series)) * 100, 2),
+            "high_outliers": high_count,
+            "low_outliers": low_count,
         })
     report.sort(key=lambda r: r["outlier_count"], reverse=True)
     return report

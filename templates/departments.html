@@ -20,7 +20,7 @@
   <div class="section-title"><span class="section-eyebrow">Full Ranking</span><h2>All departments</h2></div>
   <div class="card table-wrap">
     <table class="data-table">
-      <thead><tr><th>Rank</th><th>Department</th><th>Cases</th><th>Median</th><th>Mean</th><th>P95</th><th>Variance</th></tr></thead>
+      <thead><tr><th>Rank</th><th>Department</th><th>Cases</th><th>Median</th><th>Mean</th><th>P95</th><th>Q1</th><th>Q3</th><th>IQR</th><th>Variance</th></tr></thead>
       <tbody>
         {% for r in ranking %}
         <tr>
@@ -30,6 +30,9 @@
           <td>{{ r.median }} min</td>
           <td>{{ r.mean }} min</td>
           <td>{{ r.p95 }} min</td>
+          <td>{{ r.q1 }} min</td>
+          <td>{{ r.q3 }} min</td>
+          <td>{{ r.iqr }} min</td>
           <td>{{ r.variance }}</td>
         </tr>
         {% endfor %}

@@ -50,6 +50,22 @@ def generate_insights(
             f"In the worst 5% of cases, '{worst_p95['stage']}' can take up to "
             f"{format_minutes(worst_p95['p95'])}, far above its typical duration."
         )
+        most_outlier_prone = max(bottlenecks, key=lambda r: r["iqr_outlier_pct"] or 0)
+        if most_outlier_prone.get("iqr_outlier_pct"):
+            insights.append(
+                f"Using IQR (Tukey fence) analysis, {most_outlier_prone['iqr_outlier_pct']}% of "
+                f"'{most_outlier_prone['stage']}' cases are statistical outliers "
+                f"(beyond {format_minutes(most_outlier_prone['upper_fence'])}), pointing to a small "
+                f"number of severely delayed cases rather than a systemic issue at this stage."
+            )
+        skewed = [b for b in bottlenecks if b.get("mean") and b.get("robust_mean") and b["mean"] > b["robust_mean"] * 1.3]
+        if skewed:
+            worst_skew = max(skewed, key=lambda r: (r["mean"] or 0) - (r["robust_mean"] or 0))
+            insights.append(
+                f"For '{worst_skew['stage']}', the raw average ({format_minutes(worst_skew['mean'])}) is "
+                f"substantially higher than the IQR-robust average ({format_minutes(worst_skew['robust_mean'])}) "
+                f"excluding outliers, confirming a small number of extreme cases are distorting the mean."
+            )
 
     # --- KPI-driven insights --------------------------------------------
     if kpis.get("median_discharge_minutes") is not None:

@@ -13,7 +13,7 @@
   {% else %}
     <div class="card table-wrap">
       <table class="data-table">
-        <thead><tr><th>Patient</th><th>Department</th><th>Doctor</th><th>Duration</th></tr></thead>
+        <thead><tr><th>Patient</th><th>Department</th><th>Doctor</th><th>Duration</th><th>IQR Status</th></tr></thead>
         <tbody>
           {% for r in rows %}
           <tr data-patient-row="{{ r.row_index }}" style="cursor:pointer;">
@@ -21,6 +21,13 @@
             <td>{{ r.department }}</td>
             <td>{{ r.doctor }}</td>
             <td>{{ r.duration_minutes }} min</td>
+            <td>
+              {% if r.is_iqr_outlier %}
+                <span class="badge badge-high">Outlier</span>
+              {% else %}
+                <span class="badge badge-low">Within range</span>
+              {% endif %}
+            </td>
           </tr>
           {% endfor %}
         </tbody>
