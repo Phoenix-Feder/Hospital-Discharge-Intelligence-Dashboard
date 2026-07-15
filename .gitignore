@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+.env
+uploads/*.xlsx
+uploads/*.xls
+outputs/*.pkl
+!uploads/.gitkeep
+!outputs/.gitkeep
+.DS_Store
+*.log

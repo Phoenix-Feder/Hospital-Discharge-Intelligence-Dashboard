@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% block title %}Workflow Validation{% endblock %}
+{% block page_title %}Workflow Validation{% endblock %}
+
+{% block content %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Process Integrity</span><h2>Sequential order checks</h2></div>
+  <p style="color:var(--color-ink-soft); max-width:760px;">
+    Each row checks whether one workflow step is logged before the next, as expected.
+    Note: Nursing Clearance, Billing Acknowledgement, and Pharmacy Clearance can legitimately
+    occur in parallel, so their relative order is not flagged as a violation. Likewise, Bill
+    Settlement may occur after Bed Release since insurance settlement can continue after the
+    patient has physically left.
+  </p>
+
+  {% if not results %}
+  <div class="empty-state card">
+    <h3>No comparable stage pairs found</h3>
+    <p>Not enough matching timestamp columns were detected to run validation checks.</p>
+  </div>
+  {% else %}
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Expected Order</th><th>Comparable Records</th><th>Violations</th><th>Violation %</th><th>Example</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td>{{ r.expected_order }}</td>
+          <td>{{ r.total_comparable }}</td>
+          <td>{{ r.violation_count }}</td>
+          <td>
+            <span class="badge {% if r.violation_pct >= 10 %}badge-high{% elif r.violation_pct >= 2 %}badge-medium{% else %}badge-low{% endif %}">
+              {{ r.violation_pct }}%
+            </span>
+          </td>
+          <td class="mono" style="font-size:0.78rem;">
+            {% if r.examples %}
+              {{ r.examples[0].patient_id }}: {{ r.examples[0].from_value }} &rarr; {{ r.examples[0].to_value }}
+            {% else %}&mdash;{% endif %}
+          </td>
+          <td>
+            {% if r.violation_count > 0 %}
+            <a class="btn btn-sm" href="{{ url_for('download_violations', pair_key=r.pair_key) }}">Download</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

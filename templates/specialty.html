@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}Specialty Analysis{% endblock %}
+{% block page_title %}Specialty Analysis{% endblock %}
+
+{% block content %}
+<p style="color:var(--color-ink-soft); max-width:780px; margin-top:-8px;">
+  Specialty-level view of discharge duration (measured from Planned Discharge Intimation, T0), median, mean, and variance.
+  Where a distinct specialty column isn't present in the source file, this reuses the Department dimension.
+</p>
+
+{% if not ranking %}
+<div class="empty-state card"><h3>No specialty/department column detected</h3></div>
+{% else %}
+
+{% if charts.ranking_bar %}
+<div class="card chart-card" style="margin-bottom:20px;"><div id="rankChart"></div></div>
+{% endif %}
+
+<div class="card table-wrap">
+  <table class="data-table">
+    <thead><tr><th>Rank</th><th>Specialty</th><th>Cases</th><th>Median</th><th>Mean</th><th>Variance</th></tr></thead>
+    <tbody>
+      {% for r in ranking %}
+      <tr>
+        <td><span class="badge badge-rank">#{{ r.rank }}</span></td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.cases }}</td>
+        <td>{{ r.median }} min</td>
+        <td>{{ r.mean }} min</td>
+        <td>{{ r.variance }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if charts.ranking_bar %}renderPlotlyChart('rankChart', {{ charts.ranking_bar|safe }});{% endif %}
+</script>
+{% endblock %}

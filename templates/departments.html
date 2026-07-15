@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+{% block title %}Department Analysis{% endblock %}
+{% block page_title %}Department Analysis{% endblock %}
+
+{% block content %}
+<p style="color:var(--color-ink-soft); max-width:760px; margin-top:-8px;">
+  Ranked by median discharge duration measured cumulatively from Planned Discharge Intimation (T0).
+</p>
+
+{% if not ranking %}
+<div class="empty-state card"><h3>No department column detected</h3><p>Add a "Department Name" column to enable this analysis.</p></div>
+{% else %}
+
+<div class="grid grid-2">
+  {% if charts.ranking_bar %}<div class="card chart-card"><div id="rankChart"></div></div>{% endif %}
+  {% if charts.pie %}<div class="card chart-card"><div id="pieChart"></div></div>{% endif %}
+</div>
+
+<div class="section" style="margin-top:20px;">
+  <div class="section-title"><span class="section-eyebrow">Full Ranking</span><h2>All departments</h2></div>
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Rank</th><th>Department</th><th>Cases</th><th>Median</th><th>Mean</th><th>P95</th><th>Variance</th></tr></thead>
+      <tbody>
+        {% for r in ranking %}
+        <tr>
+          <td><span class="badge badge-rank">#{{ r.rank }}</span></td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.cases }}</td>
+          <td>{{ r.median }} min</td>
+          <td>{{ r.mean }} min</td>
+          <td>{{ r.p95 }} min</td>
+          <td>{{ r.variance }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if charts.ranking_bar %}renderPlotlyChart('rankChart', {{ charts.ranking_bar|safe }});{% endif %}
+  {% if charts.pie %}renderPlotlyChart('pieChart', {{ charts.pie|safe }});{% endif %}
+</script>
+{% endblock %}

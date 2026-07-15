@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+{% block title %}Outlier Cases{% endblock %}
+{% block page_title %}Outlier Cases{% endblock %}
+
+{% block content %}
+<p style="color:var(--color-ink-soft); max-width:780px; margin-top:-8px;">
+  Click any row to view full stage-by-stage timestamps for that case. All durations are measured from Planned Discharge Intimation (T0).
+</p>
+
+{% macro outlier_table(rows, empty_msg) %}
+  {% if not rows %}
+    <div class="card"><p style="color:var(--color-ink-soft); margin:0;">{{ empty_msg }}</p></div>
+  {% else %}
+    <div class="card table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Patient</th><th>Department</th><th>Doctor</th><th>Duration</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr data-patient-row="{{ r.row_index }}" style="cursor:pointer;">
+            <td class="mono">{{ r.patient_id }}</td>
+            <td>{{ r.department }}</td>
+            <td>{{ r.doctor }}</td>
+            <td>{{ r.duration_minutes }} min</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Top 20</span><h2>Slowest overall discharges</h2></div>
+  {{ outlier_table(data.slowest_discharge, "Not enough data to compute overall discharge duration.") }}
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Top 20</span><h2>Longest approval delays</h2></div>
+  {{ outlier_table(data.approval_delays, "Not enough data to compute approval duration.") }}
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Top 20</span><h2>Longest housekeeping delays</h2></div>
+  {{ outlier_table(data.housekeeping_delays, "Not enough data to compute housekeeping duration.") }}
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Top 20</span><h2>Longest billing delays</h2></div>
+  {{ outlier_table(data.billing_delays, "Not enough data to compute billing duration.") }}
+</div>
+
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "layout.html" %}
+{% block title %}Data Quality{% endblock %}
+{% block page_title %}Data Quality{% endblock %}
+
+{% block content %}
+
+<div class="section">
+  <div class="grid grid-4">
+    <div class="card kpi-card">
+      <div class="card-title">Total Records</div>
+      <div class="kpi-value">{{ summary.total_records }}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Stage Completeness</div>
+      <div class="kpi-value">{{ summary.stage_completeness_pct }}<span class="kpi-unit">%</span></div>
+      <div class="kpi-sub">{{ summary.detected_stage_count }} / {{ summary.total_stage_count }} stages detected</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Duplicate Patient IDs</div>
+      <div class="kpi-value">{{ summary.duplicates.duplicate_count }}</div>
+      <div class="kpi-sub">{{ summary.duplicates.duplicate_pct }}% of records</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Stage Pairs with Negative Durations</div>
+      <div class="kpi-value">{{ summary.negative_durations|length }}</div>
+    </div>
+  </div>
+</div>
+
+{% if charts.missing_chart %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Missing Data</span><h2>Missing timestamps by stage</h2></div>
+  <div class="card chart-card"><div id="missingChart"></div></div>
+</div>
+{% endif %}
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Completeness</span><h2>Missing values by stage</h2></div>
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Stage</th><th>Present</th><th>Missing</th><th>Missing %</th></tr></thead>
+      <tbody>
+        {% for r in summary.missing_timestamps %}
+        <tr>
+          <td>{{ r.stage_label }}</td>
+          <td>{{ r.present_count }}</td>
+          <td>{{ r.missing_count }}</td>
+          <td>
+            <span class="badge {% if r.missing_pct >= 30 %}badge-high{% elif r.missing_pct >= 10 %}badge-medium{% else %}badge-low{% endif %}">
+              {{ r.missing_pct }}%
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Anomalies</span><h2>Negative durations (invalid timestamps)</h2></div>
+  {% if not summary.negative_durations %}
+  <div class="card"><p style="color:var(--color-ink-soft); margin:0;">No negative-duration anomalies detected.</p></div>
+  {% else %}
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Stage</th><th>Negative Count</th><th>% of Valid Cases</th></tr></thead>
+      <tbody>
+        {% for r in summary.negative_durations %}
+        <tr><td>{{ r.label }}</td><td>{{ r.negative_count }}</td><td>{{ r.negative_pct }}%</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Anomalies</span><h2>Statistical outliers (IQR method)</h2></div>
+  {% if not summary.outliers %}
+  <div class="card"><p style="color:var(--color-ink-soft); margin:0;">No significant outliers detected.</p></div>
+  {% else %}
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Stage</th><th>Outlier Count</th><th>Outlier %</th><th>Upper Fence (min)</th></tr></thead>
+      <tbody>
+        {% for r in summary.outliers %}
+        <tr><td>{{ r.label }}</td><td>{{ r.outlier_count }}</td><td>{{ r.outlier_pct }}%</td><td>{{ r.upper_fence_minutes }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if charts.missing_chart %}
+  renderPlotlyChart('missingChart', {{ charts.missing_chart|safe }});
+  {% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Hospital Discharge Process Analytics{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.32.0/plotly.min.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <p class="brand-title">Discharge Process<br>Analytics</p>
+        <span class="brand-sub">T0 &rarr; T10 Workflow Intelligence</span>
+      </div>
+
+      <div class="nav-group-label">Overview</div>
+      <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+        <span class="nav-icon">&#9635;</span> Executive Dashboard
+      </a>
+      <a class="nav-link {% if request.endpoint == 'insights_page' %}active{% endif %}" href="{{ url_for('insights_page') }}">
+        <span class="nav-icon">&#9673;</span> Insights &amp; Recommendations
+      </a>
+
+      <div class="nav-group-label">Diagnostics</div>
+      <a class="nav-link {% if request.endpoint == 'validation_page' %}active{% endif %}" href="{{ url_for('validation_page') }}">
+        <span class="nav-icon">&#10003;</span> Workflow Validation
+      </a>
+      <a class="nav-link {% if request.endpoint == 'data_quality_page' %}active{% endif %}" href="{{ url_for('data_quality_page') }}">
+        <span class="nav-icon">&#9888;</span> Data Quality
+      </a>
+      <a class="nav-link {% if request.endpoint == 'correlation_page' %}active{% endif %}" href="{{ url_for('correlation_page') }}">
+        <span class="nav-icon">&#8776;</span> Correlation Analysis
+      </a>
+      <a class="nav-link {% if request.endpoint == 'outliers_page' %}active{% endif %}" href="{{ url_for('outliers_page') }}">
+        <span class="nav-icon">&#9650;</span> Outlier Cases
+      </a>
+
+      <div class="nav-group-label">Breakdown</div>
+      <a class="nav-link {% if request.endpoint == 'departments_page' %}active{% endif %}" href="{{ url_for('departments_page') }}">
+        <span class="nav-icon">&#9783;</span> Departments
+      </a>
+      <a class="nav-link {% if request.endpoint == 'doctors_page' %}active{% endif %}" href="{{ url_for('doctors_page') }}">
+        <span class="nav-icon">&#9878;</span> Doctors
+      </a>
+      <a class="nav-link {% if request.endpoint == 'specialty_page' %}active{% endif %}" href="{{ url_for('specialty_page') }}">
+        <span class="nav-icon">&#9877;</span> Specialty
+      </a>
+      <a class="nav-link {% if request.endpoint == 'tpa_page' %}active{% endif %}" href="{{ url_for('tpa_page') }}">
+        <span class="nav-icon">&#8382;</span> Insurance / TPA
+      </a>
+
+      <div class="sidebar-footer">
+        {% if meta %}
+          <div>{{ meta.source_filename }}</div>
+          <div class="mono">{{ meta.final_row_count }} records</div>
+          <a href="{{ url_for('reset_session') }}" style="color:#e8b98a;">Upload new file</a>
+        {% endif %}
+      </div>
+    </aside>
+
+    <div class="main">
+      <div class="topbar">
+        <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+        <div class="topbar-actions">
+          {% if meta %}
+          <a class="btn btn-sm" href="{{ url_for('export_report', fmt='excel') }}{{ '?' + request.query_string.decode() if request.query_string else '' }}">Export Excel</a>
+          <a class="btn btn-sm" href="{{ url_for('export_report', fmt='csv') }}{{ '?' + request.query_string.decode() if request.query_string else '' }}">Export CSV</a>
+          {% endif %}
+          <button id="themeToggle" class="theme-toggle" title="Toggle dark / light mode">&#9789;</button>
+        </div>
+      </div>
+
+      <div class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% if filter_options is defined %}
+        {% include "partials/filter_bar.html" %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+        <div class="footer-note">Hospital Discharge Process Analytics Dashboard &mdash; generated automatically from uploaded workflow data.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Discharge Process Analytics — Upload</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:
+      radial-gradient(circle at 15% 10%, #123a3a 0%, #0e2226 45%, #0a1618 100%); }
+    .upload-wrap { max-width: 760px; width: 92%; }
+    .upload-card {
+      background: var(--color-surface); border-radius: var(--radius-lg);
+      padding: 40px; box-shadow: var(--shadow-md); border: 1px solid var(--color-border);
+    }
+    .stage-preview { display:flex; flex-wrap:wrap; gap:6px; margin: 18px 0 26px; }
+    .stage-chip {
+      font-family: var(--font-mono); font-size: 0.68rem; padding: 4px 9px;
+      border-radius: 999px; background: var(--color-primary-light); color: var(--color-primary-dark);
+      border: 1px solid var(--color-border);
+    }
+    .dropzone {
+      border: 2px dashed var(--color-border); border-radius: var(--radius-md);
+      padding: 34px; text-align: center; color: var(--color-ink-soft);
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .dropzone.dragover { border-color: var(--color-primary); background: var(--color-primary-light); }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase;
+      letter-spacing: .1em; color: #7fc9c0;
+    }
+    .hero-title { color: #fff; margin: 6px 0 4px; }
+    .hero-sub { color: #b9cdd0; margin-bottom: 26px; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <div class="upload-wrap">
+    <div class="eyebrow">Hospital Discharge Process Analytics</div>
+    <h1 class="hero-title">Upload your discharge workflow export</h1>
+    <p class="hero-sub">Automated bottleneck detection, workflow validation, and executive insights — no coding, no manual setup.</p>
+
+    <div class="upload-card">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form action="{{ url_for('upload_file') }}" method="post" enctype="multipart/form-data" id="uploadForm">
+        <div class="dropzone" id="dropzone">
+          <div style="font-size:1.6rem; margin-bottom:8px;">&#8593;</div>
+          <div><strong>Drag &amp; drop</strong> your .xlsx file here, or click to browse</div>
+          <input type="file" name="file" id="fileInput" accept=".xlsx,.xls" style="display:none;">
+          <div id="fileName" class="mono" style="margin-top:10px; font-size:0.85rem; color: var(--color-primary-dark);"></div>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.8rem; color:var(--color-ink-soft);">Supported: .xlsx / .xls &middot; up to 50MB</span>
+          <button type="submit" class="btn btn-primary">Analyze Workflow</button>
+        </div>
+      </form>
+
+      <div class="stage-preview">
+        {% for code in ["T0","T1","T2","T3","T4","T5","T6","T6b","T6c","T7","T8","T9","T10"] %}
+          <span class="stage-chip">{{ code }}</span>
+        {% endfor %}
+      </div>
+
+      {% if has_data %}
+        <div class="alert alert-info">You already have data loaded in this session. <a href="{{ url_for('dashboard') }}">Go to dashboard &rarr;</a></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const fileName = document.getElementById('fileName');
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) fileName.textContent = fileInput.files[0].name;
+    });
+    ['dragover','dragenter'].forEach(evt => dropzone.addEventListener(evt, (e) => {
+      e.preventDefault(); dropzone.classList.add('dragover');
+    }));
+    ['dragleave','drop'].forEach(evt => dropzone.addEventListener(evt, (e) => {
+      e.preventDefault(); dropzone.classList.remove('dragover');
+    }));
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        fileName.textContent = e.dataTransfer.files[0].name;
+      }
+    });
+  </script>
+</body>
+</html>

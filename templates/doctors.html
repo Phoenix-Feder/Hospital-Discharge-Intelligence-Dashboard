@@ -1,0 +1,47 @@
+{% extends "layout.html" %}
+{% block title %}Doctor Analysis{% endblock %}
+{% block page_title %}Doctor Analysis{% endblock %}
+
+{% block content %}
+<p style="color:var(--color-ink-soft); max-width:780px; margin-top:-8px;">
+  Includes only doctors with at least {{ min_cases }} cases, to avoid statistically noisy rankings.
+  Durations are measured cumulatively from Planned Discharge Intimation (T0).
+</p>
+
+{% if not ranking %}
+<div class="empty-state card"><h3>No doctor column detected, or no doctor meets the minimum case threshold</h3></div>
+{% else %}
+
+{% if charts.ranking_bar %}
+<div class="card chart-card" style="margin-bottom:20px;"><div id="rankChart"></div></div>
+{% endif %}
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Full Ranking</span><h2>Top delayed doctors</h2></div>
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Rank</th><th>Doctor</th><th>Cases</th><th>Median</th><th>Mean</th><th>P95</th><th>Variance</th></tr></thead>
+      <tbody>
+        {% for r in ranking %}
+        <tr>
+          <td><span class="badge badge-rank">#{{ r.rank }}</span></td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.cases }}</td>
+          <td>{{ r.median }} min</td>
+          <td>{{ r.mean }} min</td>
+          <td>{{ r.p95 }} min</td>
+          <td>{{ r.variance }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if charts.ranking_bar %}renderPlotlyChart('rankChart', {{ charts.ranking_bar|safe }});{% endif %}
+</script>
+{% endblock %}

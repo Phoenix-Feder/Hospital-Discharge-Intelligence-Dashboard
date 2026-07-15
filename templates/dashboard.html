@@ -1,0 +1,177 @@
+{% extends "layout.html" %}
+{% block title %}Executive Dashboard{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
+
+{% block content %}
+
+<div class="section">
+  <div class="section-title">
+    <span class="section-eyebrow">Workflow Coverage</span>
+  </div>
+  <div class="card">
+    <div class="stage-rail">
+      {% for key, label in meta.stage_labels.items() %}
+        <div class="stage-rail-item">
+          <div class="code {% if not meta.colmap.get(key) %}missing{% endif %}">{{ key.replace('B','b').replace('C','c') }}</div>
+          <div class="label">{{ label.split('(')[0] }}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <div style="margin-top:10px; font-size:0.8rem; color:var(--color-ink-soft);">
+      {{ meta.stage_labels|length - meta.missing_stage_columns|length }} of {{ meta.stage_labels|length }} workflow stages detected automatically &middot;
+      showing {{ record_count }} of {{ total_count }} records after filters.
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Executive KPIs</span><h2>At a glance</h2></div>
+  <div class="grid grid-4">
+    <div class="card kpi-card">
+      <div class="card-title">Total Patients</div>
+      <div class="kpi-value">{{ kpis.total_patients }}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Median Discharge Duration</div>
+      <div class="kpi-value">{{ format_minutes(kpis.median_discharge_minutes) }}</div>
+      <div class="kpi-sub">Mean: {{ format_minutes(kpis.avg_discharge_minutes) }}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">95th Percentile Duration</div>
+      <div class="kpi-value">{{ format_minutes(kpis.p95_discharge_minutes) }}</div>
+      <div class="kpi-sub">Longest: {{ format_minutes(kpis.longest_discharge_minutes) }}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Average LOS <span class="badge-dim" style="font-size:0.6rem;">info only</span></div>
+      <div class="kpi-value">{{ kpis.avg_alos_days if kpis.avg_alos_days is not none else 'N/A' }}<span class="kpi-unit"> days</span></div>
+      <div class="kpi-sub">Hospitalization metric — not used in discharge workflow analysis</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Average Bill</div>
+      <div class="kpi-value">{{ '{:,.0f}'.format(kpis.avg_bill_amount) if kpis.avg_bill_amount is not none else 'N/A' }}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Total Revenue</div>
+      <div class="kpi-value">{{ '{:,.0f}'.format(kpis.total_revenue) if kpis.total_revenue is not none else 'N/A' }}</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Departments / Doctors</div>
+      <div class="kpi-value">{{ kpis.num_departments }} <span class="kpi-unit">/ {{ kpis.num_doctors }}</span></div>
+    </div>
+    <div class="card kpi-card">
+      <div class="card-title">Insurance Companies</div>
+      <div class="kpi-value">{{ kpis.num_insurance_companies }}</div>
+    </div>
+  </div>
+</div>
+
+{% if highlights %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Highlights</span><h2>Biggest bottlenecks</h2></div>
+  <div class="grid grid-4">
+    <div class="card">
+      <div class="card-title">Largest Median Delay</div>
+      <h3>{{ highlights.largest_median_delay.stage }}</h3>
+      <div class="kpi-sub">{{ format_minutes(highlights.largest_median_delay.median) }} median</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Largest Variability</div>
+      <h3>{{ highlights.largest_variability.stage }}</h3>
+      <div class="kpi-sub">std. dev. {{ highlights.largest_variability.std }} min</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Largest Outlier</div>
+      <h3>{{ highlights.largest_outlier.stage }}</h3>
+      <div class="kpi-sub">max {{ format_minutes(highlights.largest_outlier.max) }}</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Largest Impact Stage</div>
+      <h3>{{ highlights.largest_impact.stage }}</h3>
+      <div class="kpi-sub">{{ highlights.largest_impact.count }} cases affected</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if flow_stats.patient_flow or flow_stats.financial_flow %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Flow Summaries</span><h2>Patient flow vs. financial workflow</h2></div>
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">Patient Flow (Planned Intimation &rarr; Bed Release)</div>
+      {% if flow_stats.patient_flow %}
+      <div class="kpi-value">{{ format_minutes(flow_stats.patient_flow.median) }}</div>
+      <div class="kpi-sub">Mean {{ format_minutes(flow_stats.patient_flow.mean) }} &middot; P95 {{ format_minutes(flow_stats.patient_flow.p95) }} &middot; {{ flow_stats.patient_flow.count }} cases</div>
+      {% else %}<div class="kpi-sub">Not enough data to compute.</div>{% endif %}
+    </div>
+    <div class="card">
+      <div class="card-title">Financial Completion (Planned Intimation &rarr; Bill Settlement)</div>
+      {% if flow_stats.financial_flow %}
+      <div class="kpi-value">{{ format_minutes(flow_stats.financial_flow.median) }}</div>
+      <div class="kpi-sub">Mean {{ format_minutes(flow_stats.financial_flow.mean) }} &middot; P95 {{ format_minutes(flow_stats.financial_flow.p95) }} &middot; {{ flow_stats.financial_flow.count }} cases</div>
+      {% else %}<div class="kpi-sub">Not enough data to compute.</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if charts.bottleneck_bar %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Bottleneck Analysis</span><h2>Median delay by stage</h2></div>
+  <div class="card chart-card">
+    <div id="bottleneckChart"></div>
+  </div>
+</div>
+{% endif %}
+
+{% if charts.distribution_box %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Distribution</span><h2>Duration spread by stage</h2></div>
+  <div class="card chart-card">
+    <div id="distChart"></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Ranked Table</span><h2>Top 10 bottleneck stages</h2></div>
+  <p style="color:var(--color-ink-soft); font-size:0.85rem; margin-top:-8px;">
+    All durations are measured cumulatively from Planned Discharge Intimation (T0), never from Admission Date, Discharge Date, or ALOS.
+  </p>
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Rank</th><th>Stage</th><th>Median</th><th>Mean</th><th>Std Dev</th><th>P90</th><th>P95</th><th>P99</th><th>Cases</th><th>Missing %</th></tr>
+      </thead>
+      <tbody>
+        {% for row in bottlenecks %}
+        <tr>
+          <td><span class="badge badge-rank">#{{ row.rank }}</span></td>
+          <td>{{ row.stage }}</td>
+          <td>{{ format_minutes(row.median) }}</td>
+          <td>{{ format_minutes(row.mean) }}</td>
+          <td>{{ row.std }} min</td>
+          <td>{{ format_minutes(row.p90) }}</td>
+          <td>{{ format_minutes(row.p95) }}</td>
+          <td>{{ format_minutes(row.p99) }}</td>
+          <td>{{ row.count }}</td>
+          <td>{{ row.missing_pct }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if charts.bottleneck_bar %}
+  renderPlotlyChart('bottleneckChart', {{ charts.bottleneck_bar|safe }});
+  {% endif %}
+  {% if charts.distribution_box %}
+  renderPlotlyChart('distChart', {{ charts.distribution_box|safe }});
+  {% endif %}
+</script>
+{% endblock %}

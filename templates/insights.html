@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block title %}Insights & Recommendations{% endblock %}
+{% block page_title %}Insights & Recommendations{% endblock %}
+
+{% block content %}
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Insights Engine</span><h2>Automatically generated insights</h2></div>
+  {% if not insights %}
+  <div class="empty-state card"><h3>Not enough data to generate insights</h3></div>
+  {% else %}
+  <ul class="insight-list">
+    {% for insight in insights %}
+    <li class="insight-item">
+      <span class="insight-index">{{ '%02d'|format(loop.index) }}</span>
+      <span>{{ insight }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Recommendation Engine</span><h2>Prioritized recommendations</h2></div>
+  {% if not recommendations %}
+  <div class="empty-state card"><h3>Not enough data to generate recommendations</h3></div>
+  {% else %}
+  <div class="grid grid-3">
+    {% for rec in recommendations %}
+    <div class="card rec-card priority-{{ rec.priority|lower }}">
+      <div class="card-header-row">
+        <span class="badge badge-{{ rec.priority|lower }}">{{ rec.priority }}</span>
+      </div>
+      <h3>{{ rec.title }}</h3>
+      <p style="font-size:0.86rem; color:var(--color-ink-soft); margin:0;">{{ rec.detail }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

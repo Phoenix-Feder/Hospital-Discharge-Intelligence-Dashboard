@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% block title %}Insurance / TPA Analysis{% endblock %}
+{% block page_title %}Insurance / TPA Analysis{% endblock %}
+
+{% block content %}
+<p style="color:var(--color-ink-soft); max-width:780px; margin-top:-8px;">
+  Approval time is Planned Intimation &rarr; Final Approval; settlement time is Planned Intimation &rarr; Bill Settlement.
+  Both are measured cumulatively from T0.
+</p>
+
+{% if not ranking %}
+<div class="empty-state card"><h3>No insurance/TPA company column detected</h3></div>
+{% else %}
+
+{% if charts.ranking_bar %}
+<div class="card chart-card" style="margin-bottom:20px;"><div id="rankChart"></div></div>
+{% endif %}
+
+<div class="card table-wrap">
+  <table class="data-table">
+    <thead><tr><th>Rank</th><th>Insurance / TPA</th><th>Cases</th><th>Median Approval Time</th><th>Median Settlement Time</th></tr></thead>
+    <tbody>
+      {% for r in ranking %}
+      <tr>
+        <td><span class="badge badge-rank">#{{ r.rank }}</span></td>
+        <td>{{ r.name }}</td>
+        <td>{{ r.cases }}</td>
+        <td>{{ r.median_approval_minutes if r.median_approval_minutes is not none else 'N/A' }} min</td>
+        <td>{{ r.median_settlement_minutes if r.median_settlement_minutes is not none else 'N/A' }} min</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if charts.ranking_bar %}renderPlotlyChart('rankChart', {{ charts.ranking_bar|safe }});{% endif %}
+</script>
+{% endblock %}

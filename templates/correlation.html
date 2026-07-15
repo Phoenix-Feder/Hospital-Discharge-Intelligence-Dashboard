@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% block title %}Correlation Analysis{% endblock %}
+{% block page_title %}Correlation Analysis{% endblock %}
+
+{% block content %}
+
+{% if charts.heatmap %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Heatmap</span><h2>Stage duration correlation matrix</h2></div>
+  <div class="card chart-card"><div id="heatmapChart"></div></div>
+</div>
+{% else %}
+<div class="empty-state card"><h3>Not enough overlapping stage data to compute correlations</h3></div>
+{% endif %}
+
+{% if strongest %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Strongest Relationships</span><h2>Correlation with overall discharge duration</h2></div>
+  <div class="card table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Stage</th><th>Correlation (r)</th><th>Strength</th></tr></thead>
+      <tbody>
+        {% for r in strongest %}
+        <tr>
+          <td>{{ r.stage }}</td>
+          <td class="mono">{{ r.correlation }}</td>
+          <td>
+            {% set abs_r = r.correlation|abs %}
+            <span class="badge {% if abs_r >= 0.7 %}badge-high{% elif abs_r >= 0.4 %}badge-medium{% else %}badge-low{% endif %}">
+              {% if abs_r >= 0.7 %}Strong{% elif abs_r >= 0.4 %}Moderate{% else %}Weak{% endif %}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if charts.scatter %}
+<div class="section">
+  <div class="section-title"><span class="section-eyebrow">Scatter</span><h2>Top correlated stage vs. overall duration</h2></div>
+  <div class="card chart-card"><div id="scatterChart"></div></div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  {% if charts.heatmap %}renderPlotlyChart('heatmapChart', {{ charts.heatmap|safe }});{% endif %}
+  {% if charts.scatter %}renderPlotlyChart('scatterChart', {{ charts.scatter|safe }});{% endif %}
+</script>
+{% endblock %}
