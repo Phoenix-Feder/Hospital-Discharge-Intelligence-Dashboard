@@ -15,17 +15,19 @@ data-driven insights from uploaded Excel files.
 
 # Table of Contents
 
--   Overview
--   Features
--   Technology Stack
--   Project Structure
--   Installation
--   Running the Application
--   Input Data
--   Output
--   Deployment
--   Environment Variables
--   License
+# Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Installation](#installation)
+- [Running the Application](#running-the-application)
+- [Input Data](#input-data)
+- [Output](#output)
+- [Deployment](#deployment)
+- [Environment Variables](#environment-variables)
+- [License](#license)
 
 ------------------------------------------------------------------------
 
